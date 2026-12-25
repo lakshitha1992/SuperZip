@@ -85,6 +85,13 @@ public sealed partial class MainWindow : Window
     {
         if (inputs.Count == 0) return;
         var type = (string)Format.SelectedItem;
+        int level = Level.SelectedIndex;
+        string password = Password.Password;
+        if (ArchiveWriter.Validate(type, inputs, individual, password) is string warning)
+        {
+            Show(warning, InfoBarSeverity.Warning);
+            return;
+        }
         string output;
         if (individual) output = Unique(inputs[0], "." + type);
         else if (quick != null) output = quick;
@@ -99,18 +106,6 @@ public sealed partial class MainWindow : Window
         if(inputs.Any(p=>output.Equals(p,StringComparison.OrdinalIgnoreCase) || Directory.Exists(p) && output.StartsWith(Path.TrimEndingDirectorySeparator(p)+"\\",StringComparison.OrdinalIgnoreCase))){
             Show("Save the archive outside the selected folder.",InfoBarSeverity.Warning); return;
         }
-        var args = new List<string> { "a", "-t" + type };
-        if (Level.SelectedIndex == 0) args.Add("-mx=1");
-        else if (Level.SelectedIndex == 1) args.Add("-mx=5");
-        else if (type == "7z") args.AddRange(new[] { "-mx=9", "-m0=lzma2", "-mfb=273", "-md=128m", "-ms=on", "-mmt=2" });
-        else args.AddRange(new[] { "-mx=9", "-mfb=258", "-mpass=15" });
-        if (Password.Password.Length > 0)
-        {
-            args.Add("-p" + Password.Password);
-            args.Add(type == "7z" ? "-mhe=on" : "-mem=AES256");
-        }
-
-        args.Add("-scsUTF-8");
         int count = individual ? inputs.Count : 1;
         bool saved = false;
         await Work("", async (progress, token) =>
@@ -125,7 +120,7 @@ public sealed partial class MainWindow : Window
                     if (individual) output = Unique(inputs[index], "." + type);
                     var current = dialog?.BeginArchive(index, output) ?? progress;
                     IEnumerable<string> sources = individual ? new[] { inputs[index] } : inputs;
-                    await SaveArchive(args, sources, output, !individual && quick == null, current, token);
+                    await ArchiveWriter.Save(type, level, password, sources, output, !individual && quick == null, current, token);
                 }
                 saved = true;
                 if (dialog != null) await dialog.CompleteAsync();
@@ -138,23 +133,9 @@ public sealed partial class MainWindow : Window
         if (saved)
         {
             await Open(Path.GetDirectoryName(output)!);
+            DriveSpaceChanged?.Invoke();
             Show(individual ? $"Created {count} separate archives." : "Saved " + output, InfoBarSeverity.Success);
         }
-    }
-
-    static async Task SaveArchive(List<string> options, IEnumerable<string> sources, string output,
-        bool overwrite, IProgress<int> progress, CancellationToken token)
-    {
-        var temp = output + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        var list = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".txt");
-        try
-        {
-            await File.WriteAllLinesAsync(list, sources, token);
-            await SevenZip.Run(new List<string>(options) { temp, "@" + list }, progress, token);
-            token.ThrowIfCancellationRequested();
-            File.Move(temp, output, overwrite);
-        }
-        finally { File.Delete(list); File.Delete(temp); }
     }
 
     void OnCancel(object sender, RoutedEventArgs e) => _cancel?.Cancel();

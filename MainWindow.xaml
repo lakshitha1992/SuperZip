@@ -16,7 +16,7 @@
    </StackPanel>
   </Grid>
   <ContentControl Grid.Row="1" x:Name="Workspace" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"><Grid ColumnSpacing="16">
-   <Grid.ColumnDefinitions><ColumnDefinition Width="166"/><ColumnDefinition/></Grid.ColumnDefinitions>
+   <Grid.ColumnDefinitions><ColumnDefinition Width="208"/><ColumnDefinition/></Grid.ColumnDefinitions>
    <ScrollViewer HorizontalScrollMode="Disabled">
     <StackPanel Spacing="6">
      <TextBlock Text="Locations" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="10,8"/>
@@ -76,7 +76,7 @@
     </Border>
     <Grid Grid.Row="3" ColumnSpacing="12">
      <Grid.ColumnDefinitions><ColumnDefinition Width="110"/><ColumnDefinition Width="160"/><ColumnDefinition/></Grid.ColumnDefinitions>
-     <ComboBox x:Name="Format" Header="Format" SelectedIndex="0" HorizontalAlignment="Stretch"><x:String>zip</x:String><x:String>7z</x:String></ComboBox>
+     <ComboBox x:Name="Format" Header="Format" SelectedIndex="0" HorizontalAlignment="Stretch"><x:String>zip</x:String><x:String>7z</x:String><x:String>rar</x:String><x:String>tar</x:String><x:String>tar.gz</x:String><x:String>tar.bz2</x:String><x:String>tar.xz</x:String><x:String>gz</x:String><x:String>bz2</x:String><x:String>xz</x:String><x:String>wim</x:String></ComboBox>
      <ComboBox Grid.Column="1" x:Name="Level" Header="Compression" SelectedIndex="1" HorizontalAlignment="Stretch"><x:String>Fast</x:String><x:String>Normal</x:String><x:String>Ultra (smallest)</x:String></ComboBox>
      <PasswordBox Grid.Column="2" x:Name="Password" Header="Password (optional)"/>
     </Grid>

@@ -36,13 +36,68 @@ public sealed partial class MainWindow
         button.Click+=async (_,_)=>await Open(path);
         panel.Children.Add(button);
     }
+    void AddDrive(string path)
+    {
+        var title = new TextBlock { Text = path };
+        var heading = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
+        heading.Children.Add(new FontIcon { Glyph = "\uEDA2", FontSize = 16 });
+        heading.Children.Add(title);
+        var bar = new ProgressBar { Maximum = 100, Height = 6, Visibility = Visibility.Collapsed };
+        var details = new TextBlock { FontSize = 12, Opacity = 0.8, TextWrapping = TextWrapping.Wrap };
+        var content = new StackPanel { Spacing = 6, Children = { heading, bar, details } };
+        var button = new Button
+        {
+            Content = content,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch
+        };
+        button.Click += async (_, _) => await Open(path);
+        Drives.Children.Add(button);
+
+        bool reading = false;
+        async void RefreshDrive()
+        {
+            if (reading) return;
+            reading = true;
+            try
+            {
+                var (total, free) = await Task.Run(() =>
+                {
+                    var drive = new DriveInfo(path);
+                    return drive.IsReady ? (drive.TotalSize, drive.TotalFreeSpace) : (0L, 0L);
+                });
+                if (total <= 0) throw new IOException();
+                var used = total - free;
+                bar.Value = 100.0 * used / total;
+                bar.Visibility = Visibility.Visible;
+                title.Text = $"{path}   {bar.Value:0}% used";
+                details.Text = $"{BrowserRow.Bytes(used)} used · {BrowserRow.Bytes(free)} free";
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+            {
+                title.Text = path;
+                bar.Visibility = Visibility.Collapsed;
+                details.Text = "Space unavailable";
+            }
+            finally { reading = false; }
+        }
+        button.Loaded += (_, _) => RefreshDrive();
+        Activated += (_, args) =>
+        {
+            if (args.WindowActivationState != WindowActivationState.Deactivated) RefreshDrive();
+        };
+        DriveSpaceChanged += RefreshDrive;
+    }
+
+    event Action? DriveSpaceChanged;
+
     void Setup(){
         Place(Places,"Home",here.Path,"\uE80F");
         Place(Places,"Desktop",Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"\uE7F4");
         Place(Places,"Downloads",Path.Combine(here.Path,"Downloads"),"\uE896");
         Place(Places,"Documents",Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),"\uE8A5");
         Place(Places,"Pictures",Environment.GetFolderPath(Environment.SpecialFolder.MyPictures),"\uEB9F");
-        foreach(var d in Directory.GetLogicalDrives())Place(Drives,d,d,"\uEDA2");
+        foreach(var d in Directory.GetLogicalDrives()) AddDrive(d);
         Root.Loaded+=Start;
     }
     async void Start(object sender,RoutedEventArgs e){
@@ -196,6 +251,7 @@ public sealed partial class MainWindow
         });
         if(success && Directory.Exists(output)){
             await Open(output);
+            DriveSpaceChanged?.Invoke();
             Show("Extracted to "+output,InfoBarSeverity.Success);
         }
     }

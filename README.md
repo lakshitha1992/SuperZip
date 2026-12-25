@@ -22,7 +22,7 @@ with the "WinUI application development" workload.
 
 ## Formats
 Open/extract: 7z, zip, rar, tar, gz, bz2, xz, iso, cab, wim, arj, lzh and others your 7-Zip supports.
-Create: 7z and zip.
+Create ZIP, 7z, TAR, TAR.GZ, TAR.BZ2, TAR.XZ and WIM archives. GZip, BZip2 and XZ each compress a single file. Use a compressed TAR for folders or groups of files. Creating RAR files requires a separate WinRAR installation in Program Files. Passwords are available for ZIP, 7z and RAR.
 
 ## Smallest files
 Use **7z + Ultra**. It is slow and can use a few GB of RAM. Photos, videos, MP3s and existing

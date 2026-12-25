@@ -18,16 +18,19 @@ public static class SevenZip
             ?? throw new FileNotFoundException("7-Zip was not found. Install it from 7-zip.org, then try again.");
     }
 
-    public static async Task<string> Run(IEnumerable<string> args, IProgress<int>? progress, CancellationToken token)
+    public static async Task<string> Run(IEnumerable<string> args, IProgress<int>? progress, CancellationToken token, bool rar = false)
     {
-        var info = new ProcessStartInfo(Find())
+        var info = new ProcessStartInfo(rar ? ArchiveWriter.FindRar() : Find())
         {
             UseShellExecute = false, CreateNoWindow = true,
             RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = true,
             StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8
         };
-        info.ArgumentList.Add("-sccUTF-8");
-        info.ArgumentList.Add("-bsp1");
+        if (!rar)
+        {
+            info.ArgumentList.Add("-sccUTF-8");
+            info.ArgumentList.Add("-bsp1");
+        }
         foreach (var a in args) info.ArgumentList.Add(a);
 
         using var process = Process.Start(info)!;
@@ -49,7 +52,7 @@ public static class SevenZip
         var error = await errors;
         if (process.ExitCode != 0)
             throw new InvalidOperationException(string.IsNullOrWhiteSpace(error)
-                ? $"7-Zip stopped with code {process.ExitCode}." : error.Trim());
+                ? $"{(rar ? "WinRAR" : "7-Zip")} stopped with code {process.ExitCode}." : error.Trim());
         return output.ToString();
     }
 
