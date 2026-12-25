@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Net.Http;
 using System.Reflection;
 using System.Security.Cryptography;
@@ -53,7 +53,7 @@ public sealed partial class MainWindow
             {
                 XamlRoot = Root.XamlRoot,
                 Title = $"SuperZip {version} is available",
-                Content = $"Download the installer from {repo} on GitHub? SuperZip will close and Windows Setup will guide you through the update.",
+                Content = $"Download and install version {version} from {repo} on GitHub? SuperZip will close and reopen automatically. Please finish any work in other SuperZip windows first.",
                 PrimaryButtonText = "Download and install",
                 CloseButtonText = "Later"
             };
@@ -61,6 +61,7 @@ public sealed partial class MainWindow
 
             await Work("", async (progress, token) =>
             {
+                Show("Downloading SuperZip " + version + "...", InfoBarSeverity.Informational);
                 var url = $"https://github.com/{repo}/releases/download/{tag}/{InstallerName}";
                 var file = Path.Combine(Path.GetTempPath(), $"SuperZip-{Guid.NewGuid():N}.exe");
                 using var download = await Updates.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, token);
@@ -78,13 +79,21 @@ public sealed partial class MainWindow
                         if (output.Position > size) throw new InvalidDataException("Unexpected installer size.");
                         progress.Report((int)(100.0 * output.Position / size));
                     }
+                    if (output.Length != size) throw new InvalidDataException("Incomplete installer.");
+                    Show("Verifying installer...", InfoBarSeverity.Informational);
                     output.Position = 0;
                     var hash = Convert.ToHexString(await SHA256.HashDataAsync(output, token));
                     if (!hash.Equals(digest[7..], StringComparison.OrdinalIgnoreCase))
                         throw new InvalidDataException("Installer checksum mismatch. Update stopped.");
                     token.ThrowIfCancellationRequested();
                     output.Close();
-                    Process.Start(new ProcessStartInfo(file) { UseShellExecute = true });
+                    var setup = new ProcessStartInfo(file)
+                    {
+                        UseShellExecute = true,
+                        Arguments = "/SP- /SILENT /NORESTART /NOCLOSEAPPLICATIONS /NORESTARTAPPLICATIONS /SUPERZIPUPDATE=1"
+                    };
+                    using var installer = Process.Start(setup)
+                        ?? throw new IOException("Could not start the SuperZip installer.");
                 }
                 catch
                 {

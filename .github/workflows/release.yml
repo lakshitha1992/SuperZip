@@ -12,6 +12,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
@@ -21,12 +23,18 @@ jobs:
         run: |
           $version = ([xml](Get-Content SuperZip.csproj -Raw)).Project.PropertyGroup.Version
           if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Expected major.minor.patch" }
+          $existing = git tag --points-at HEAD
+          if ($LASTEXITCODE) { throw "Cannot read release tags" }
+          if ($existing -match '^v\d+\.\d+\.\d+$') { Write-Host "Already tagged"; exit 0 }
+          $tags = @(git tag --list)
+          if ($LASTEXITCODE) { throw "Cannot list tags" }
+          $version = ./.github/next-version.ps1 -Requested $version -Tags $tags
           $tag = "v$version"
-          $tags = git ls-remote --tags origin "refs/tags/$tag"
-          if ($LASTEXITCODE) { throw "Cannot check tags" }
-          if ($tags) { Write-Host "$tag already exists"; exit 0 }
-          .\build.bat
+          .\build.bat "-p:Version=$version"
           if ($LASTEXITCODE) { throw "Publish failed" }
+          if ((Get-Item publish/SuperZip.exe).VersionInfo.ProductVersion -ne $version) {
+            throw "Unexpected application version"
+          }
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" SuperZip.iss
           if ($LASTEXITCODE) { throw "Installer build failed" }
           gh release create $tag Installer/SuperZip-Setup-x64.exe --target $env:GITHUB_SHA --title "SuperZip $version" --generate-notes

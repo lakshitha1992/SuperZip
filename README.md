@@ -38,19 +38,11 @@ Segoe Fluent Icons, the Windows icon font (Windows 10 shows the similar Segoe MD
 
 ## GitHub updates
 
-Create an empty public GitHub repo and enable Actions. From this folder, replace OWNER/REPO with your repository.
+Push to main to publish a Windows x64 installer at https://github.com/lakshitha1992/SuperZip/releases. Every new untagged commit pushed as the tip of main triggers a release. Use a feature branch for work in progress. The workflow picks the higher of the project version and the next patch after the latest stable tag. Set Version in SuperZip.csproj for a larger jump. Local builds use the project version.
 
-```powershell
-git remote add origin https://github.com/OWNER/REPO.git
-git add .
-git commit -m "Add SuperZip with GitHub updates"
-git push -u origin main
-```
+Install the release on each PC once. On normal launch SuperZip checks GitHub for a newer stable release. About > Check for updates also checks on demand. Accepting the prompt downloads the installer, verifies the GitHub SHA-256 digest and runs Setup automatically. Setup reopens SuperZip after installation. Older versions may require completing Setup manually once. Explorer compression and extraction launches skip automatic checks.
 
-The first push publishes v1.2.0. Install SuperZip-Setup-x64.exe from Releases once on each PC. Older builds cannot check for updates. For each later release increase Version in SuperZip.csproj (for example 1.2.1), commit and push to main. Existing tags are skipped. Keep the repository public and protect write access. The installer is unsigned and the checksum comes from the same GitHub release.
-
-Normal startup checks the latest release. About > Check for updates runs a manual check. Approve the download and follow Setup. For local builds set $env:GITHUB_REPOSITORY = "OWNER/REPO" before running build.bat to enable checks.
-
+Keep the repository public and restrict release and main branch write access. The installer is unsigned and the checksum comes from the same GitHub release. Windows may display a security prompt.
 ## Super Compress
 
 Enable Explorer commands during setup. On Windows 11 use Show more options.

@@ -79,24 +79,15 @@ public sealed partial class MainWindow : Window
     }
 
     async void PackEach(object sender, RoutedEventArgs e) =>
-        await CompressEach(Items.SelectedItems.Cast<BrowserRow>().Select(row => row.Full).ToList());
+        await Compress(Items.SelectedItems.Cast<BrowserRow>().Select(row => row.Full).ToList(), individual:true);
 
-    async Task CompressEach(List<string> paths)
+    async Task Compress(List<string> inputs, string? quick=null, bool individual=false, bool shell=false)
     {
-        string extension = "." + (string)Format.SelectedItem;
-        foreach (var path in paths)
-        {
-            await Compress(new() { path }, Unique(path, extension));
-            if (Status.Severity != InfoBarSeverity.Success) return;
-        }
-        Show($"Created {paths.Count} separate archives.", InfoBarSeverity.Success);
-    }
-
-    async Task Compress(List<string> inputs, string? quick=null)
-    {
+        if (inputs.Count == 0) return;
         var type = (string)Format.SelectedItem;
         string output;
-        if(quick!=null)output=quick;
+        if (individual) output = Unique(inputs[0], "." + type);
+        else if (quick != null) output = quick;
         else {
         var picker = new FileSavePicker(AppWindow.Id) { SuggestedFileName = inputs.Count > 1 ? "Archive" : Path.GetFileNameWithoutExtension(inputs[0]) };
         picker.FileTypeChoices.Add(type + " archive", new List<string> { "." + type });
@@ -119,28 +110,51 @@ public sealed partial class MainWindow : Window
             args.Add(type == "7z" ? "-mhe=on" : "-mem=AES256");
         }
 
-        // Build in a temporary file so a failed or cancelled run never damages an existing archive.
-        var temp = output + "." + Guid.NewGuid().ToString("N") + ".tmp";
         args.Add("-scsUTF-8");
-        args.Add(temp);
-        var list = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".txt");
-        args.Add("@" + list);
-        bool saved=false;
-        await Work("Saved " + output, async (progress, token) =>
+        int count = individual ? inputs.Count : 1;
+        bool saved = false;
+        await Work("", async (progress, token) =>
         {
+            var dialog = shell ? new ZipProgress(Root.XamlRoot, count, () => _cancel?.Cancel()) : null;
             try
             {
-                await File.WriteAllLinesAsync(list, inputs, token);
-                await SevenZip.Run(args, progress, token);
-                File.Move(temp, output, quick==null);
-                saved=true;
+                if (dialog != null) await dialog.ShowAsync();
+                for (int index = 0; index < count; index++)
+                {
+                    token.ThrowIfCancellationRequested();
+                    if (individual) output = Unique(inputs[index], "." + type);
+                    var current = dialog?.BeginArchive(index, output) ?? progress;
+                    IEnumerable<string> sources = individual ? new[] { inputs[index] } : inputs;
+                    await SaveArchive(args, sources, output, !individual && quick == null, current, token);
+                }
+                saved = true;
+                if (dialog != null) await dialog.CompleteAsync();
             }
-            finally { File.Delete(list); File.Delete(temp); }
+            finally
+            {
+                if (dialog != null) await dialog.CloseAsync();
+            }
         });
-        if(saved){
+        if (saved)
+        {
             await Open(Path.GetDirectoryName(output)!);
-            Show("Saved "+output,InfoBarSeverity.Success);
+            Show(individual ? $"Created {count} separate archives." : "Saved " + output, InfoBarSeverity.Success);
         }
+    }
+
+    static async Task SaveArchive(List<string> options, IEnumerable<string> sources, string output,
+        bool overwrite, IProgress<int> progress, CancellationToken token)
+    {
+        var temp = output + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        var list = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".txt");
+        try
+        {
+            await File.WriteAllLinesAsync(list, sources, token);
+            await SevenZip.Run(new List<string>(options) { temp, "@" + list }, progress, token);
+            token.ThrowIfCancellationRequested();
+            File.Move(temp, output, overwrite);
+        }
+        finally { File.Delete(list); File.Delete(temp); }
     }
 
     void OnCancel(object sender, RoutedEventArgs e) => _cancel?.Cancel();

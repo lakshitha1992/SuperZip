@@ -1,4 +1,4 @@
-﻿[Setup]
+[Setup]
 AppId=Pulseware.SuperZip
 AppName=SuperZip
 AppVersion={#GetStringFileInfo("publish\SuperZip.exe", "ProductVersion")}
@@ -123,4 +123,10 @@ Root: HKCU; Subkey: "Software\Classes\AllFilesystemObjects\shell\SuperCompress\s
 [Run]
 Filename: "ms-settings:defaultapps"; Description: "Choose SuperZip for .zip in Windows Default Apps"; Flags: postinstall shellexec nowait skipifsilent
 Filename: "{app}\SuperZip.exe"; Description: "Launch SuperZip"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\SuperZip.exe"; Flags: nowait skipifnotsilent; Check: IsSuperZipUpdate
 
+[Code]
+function IsSuperZipUpdate: Boolean;
+begin
+  Result := ExpandConstant('{param:SUPERZIPUPDATE|0}') = '1';
+end;

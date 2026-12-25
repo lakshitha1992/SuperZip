@@ -54,9 +54,9 @@ public sealed partial class MainWindow
                 var paths=await new ExplorerSelection().Receive(mode);
                 var parent=Path.GetDirectoryName(paths[0])!;
                 await Open(parent);
-                if(mode==1) await Compress(paths);
-                else if(mode==2) await Compress(paths,Unique(paths.Count==1 ? paths[0] : Path.Combine(parent,"Archive"),".zip"));
-                else if(mode==3) await CompressEach(paths);
+                if(mode==1) await Compress(paths, shell:true);
+                else if(mode==2) await Compress(paths,Unique(paths.Count==1 ? paths[0] : Path.Combine(parent,"Archive"),".zip"), shell:true);
+                else if(mode==3) await Compress(paths, individual:true, shell:true);
                 else foreach(var path in paths){
                     if(!File.Exists(path)||!IsArchive(path))continue;
                     await Open(path);
@@ -68,7 +68,7 @@ public sealed partial class MainWindow
                 var source=Path.GetFullPath(args[2]).TrimEnd('\\');
                 if(!Directory.Exists(source)&&!File.Exists(source))throw new IOException("Source unavailable.");
                 await Open(Path.GetDirectoryName(source)!);
-                await Compress(new(){source},Unique(source,".zip"));
+                await Compress(new(){source},Unique(source,".zip"), shell:true);
             } else if(args.Length==3 && args[1]=="--extract"){
                 await Open(args[2]);
                 if(_archive!=null && !Status.IsOpen)await Extract(Path.GetDirectoryName(_archive)!,false);
