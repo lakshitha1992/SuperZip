@@ -30,6 +30,22 @@ public sealed partial class MainWindow
             request.Headers.UserAgent.ParseAdd("SuperZip/" + assembly.GetName().Version);
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
             using var response = await Updates.SendAsync(request, timeout.Token);
+            if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+            {
+                if (!manual) return;
+                using var probe = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{repo}");
+                probe.Headers.UserAgent.ParseAdd("SuperZip/" + assembly.GetName().Version);
+                using var metadata = await Updates.SendAsync(probe, timeout.Token);
+                if (metadata.StatusCode == System.Net.HttpStatusCode.NotFound)
+                {
+                    Show($"GitHub cannot find a public update repository at {repo}. It may be private or moved.",
+                        InfoBarSeverity.Warning);
+                    return;
+                }
+                metadata.EnsureSuccessStatusCode();
+                Show($"No stable release has been published at {repo} yet.", InfoBarSeverity.Informational);
+                return;
+            }
             response.EnsureSuccessStatusCode();
             using var json = JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync());
             var release = json.RootElement;
@@ -44,7 +60,9 @@ public sealed partial class MainWindow
             }
 
             var asset = release.GetProperty("assets").EnumerateArray()
-                .Single(a => a.GetProperty("name").GetString() == InstallerName);
+                .SingleOrDefault(a => a.GetProperty("name").GetString() == InstallerName);
+            if (asset.ValueKind == JsonValueKind.Undefined)
+                throw new InvalidDataException($"Release {tag} is missing {InstallerName}.");
             var digest = asset.GetProperty("digest").GetString();
             if (digest?.StartsWith("sha256:") != true || digest.Length != 71)
                 throw new InvalidDataException("Installer checksum unavailable.");
