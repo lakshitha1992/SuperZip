@@ -248,7 +248,7 @@ public sealed partial class MainWindow
         await Work("Extracted to "+output,async (progress,token)=>{
             await SevenZip.Run(args,progress,token);
             success=true;
-        });
+        }, operation: "Extraction");
         if(success && Directory.Exists(output)){
             await Open(output);
             DriveSpaceChanged?.Invoke();

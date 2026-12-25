@@ -11,6 +11,7 @@
     <TextBlock Text="SuperZip" Style="{StaticResource TitleTextBlockStyle}" VerticalAlignment="Center"/>
    </StackPanel>
    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Center">
+    <Button Click="ToggleAssistant" Content="AI assistant"/>
     <Button Click="Defaults" Content="Default apps"/>
     <Button Click="OnAbout" Content="About"/>
    </StackPanel>
@@ -84,6 +85,23 @@
   </Grid>
   </ContentControl>
   <StackPanel Grid.Row="2" Spacing="8">
+   <StackPanel x:Name="AssistantPanel" Visibility="Collapsed" Spacing="6">
+    <ScrollViewer HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Auto" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
+     <StackPanel Orientation="Horizontal" Spacing="6" Padding="0,0,0,3">
+      <StackPanel x:Name="AssistantActions" Orientation="Horizontal" Spacing="6">
+       <Button Click="AskAssistant" Tag="Summary" Content="Summary and release notes"/>
+       <Button Click="AskAssistant" Tag="Patterns" Content="Suggest patterns"/>
+       <Button Click="AskAssistant" Tag="Explain" Content="Explain last error"/>
+       <Button Click="AssistantSettingsClick" Content="Settings"/>
+      </StackPanel>
+      <Button x:Name="StopAssistant" Click="CancelAssistant" Content="Cancel request" Visibility="Collapsed"/>
+     </StackPanel>
+    </ScrollViewer>
+    <TextBlock x:Name="Disclosure" TextWrapping="Wrap" FontSize="12" Opacity="0.8"/>
+    <ScrollViewer MaxHeight="150">
+     <TextBlock x:Name="Answer" TextWrapping="Wrap" IsTextSelectionEnabled="True" Text="Open an archive for a summary, or select files and folders for pattern suggestions. Folder previews scan up to 2,000 items."/>
+    </ScrollViewer>
+   </StackPanel>
    <ProgressBar x:Name="Progress" Maximum="100" Visibility="Collapsed"/>
    <Button x:Name="CancelButton" Content="Cancel" Click="OnCancel" Visibility="Collapsed"/>
    <InfoBar x:Name="Status" IsOpen="False"/>

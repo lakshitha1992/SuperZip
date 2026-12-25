@@ -22,7 +22,7 @@ SolidCompression=yes
 Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
 Name: "explorer"; Description: "Add compression and extraction commands to File Explorer"
 [Files]
-Source: "publish\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "*.pdb"
+Source: "publish\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "*.pdb,.env,.env.*"
 [Icons]
 Name: "{userprograms}\SuperZip"; Filename: "{app}\SuperZip.exe"
 Name: "{userdesktop}\SuperZip"; Filename: "{app}\SuperZip.exe"; Tasks: desktopicon

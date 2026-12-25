@@ -26,6 +26,7 @@ public static class SevenZip
             RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = true,
             StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8
         };
+        info.Environment.Remove("OPENAI_API_KEY");
         if (!rar)
         {
             info.ArgumentList.Add("-sccUTF-8");

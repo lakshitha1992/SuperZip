@@ -10,15 +10,17 @@ public sealed partial class MainWindow : Window
     string? _archive;
     CancellationTokenSource? _cancel;
 
-    public MainWindow()
+    public MainWindow(IAarchiveAssistantService service)
     {
+        assistant = service;
+        Closed += (_, _) => assistantRequest?.Cancel();
         InitializeComponent();
         var iconPath = Path.Combine(AppContext.BaseDirectory, "SuperZip.ico");
         if (File.Exists(iconPath)) AppWindow.SetIcon(iconPath);
         Setup();
     }
 
-    async Task Work(string done, Func<IProgress<int>, CancellationToken, Task> job)
+    async Task Work(string done, Func<IProgress<int>, CancellationToken, Task> job, string? operation = null)
     {
         if (_cancel != null) return;
         _cancel = new CancellationTokenSource();
@@ -29,7 +31,11 @@ public sealed partial class MainWindow : Window
             if(done.Length>0) Show(done, InfoBarSeverity.Success);
         }
         catch (OperationCanceledException) { Show("Cancelled.", InfoBarSeverity.Informational); }
-        catch (Exception ex) { Show(ex.Message, InfoBarSeverity.Error); }
+        catch (Exception ex)
+        {
+            if (operation != null) lastFailure = ArchiveFailure.From(operation, ex);
+            Show(ex.Message, InfoBarSeverity.Error);
+        }
         finally { _cancel.Dispose(); _cancel = null; SetBusy(false); }
     }
 
@@ -129,7 +135,7 @@ public sealed partial class MainWindow : Window
             {
                 if (dialog != null) await dialog.CloseAsync();
             }
-        });
+        }, operation: "Compression");
         if (saved)
         {
             await Open(Path.GetDirectoryName(output)!);
