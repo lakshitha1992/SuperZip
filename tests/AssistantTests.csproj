@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../StableRelease.cs" Link="StableRelease.cs" />
     <Compile Include="../AssistantKey.cs" Link="AssistantKey.cs" />
     <Compile Include="../ArchiveAssistant.cs" Link="ArchiveAssistant.cs" />
   </ItemGroup>

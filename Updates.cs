@@ -70,59 +70,52 @@ public sealed partial class MainWindow
             if (string.IsNullOrWhiteSpace(repo))
                 throw new InvalidOperationException("This build has no GitHub update repository.");
 
-            using var request = new HttpRequestMessage(HttpMethod.Get,
-                $"https://api.github.com/repos/{repo}/releases/latest");
-            request.Headers.UserAgent.ParseAdd("SuperZip/" + assembly.GetName().Version);
-            request.Headers.CacheControl = new() { NoCache = true };
-            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-            using var response = await Updates.SendAsync(request, timeout.Token);
-            if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+            var installed = assembly.GetName().Version!;
+            var latest = await StableRelease.FindAsync(Updates, repo, installed);
+            if (latest == null)
             {
-                if (!reportCheck) return;
-                using var probe = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{repo}");
-                probe.Headers.UserAgent.ParseAdd("SuperZip/" + assembly.GetName().Version);
-                using var metadata = await Updates.SendAsync(probe, timeout.Token);
-                if (metadata.StatusCode == System.Net.HttpStatusCode.NotFound)
-                {
-                    Show($"GitHub cannot find a public update repository at {repo}. It may be private or moved.",
-                        InfoBarSeverity.Warning);
-                    return;
-                }
-                metadata.EnsureSuccessStatusCode();
-                Show($"No stable release has been published at {repo} yet.", InfoBarSeverity.Informational);
+                if (reportCheck) Show("No stable release has been published yet.", InfoBarSeverity.Informational);
                 return;
             }
-            response.EnsureSuccessStatusCode();
-            using var json = JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync());
-            var release = json.RootElement;
-            var tag = release.GetProperty("tag_name").GetString()!;
-            if (!tag.StartsWith('v') || !Version.TryParse(tag[1..], out var version) ||
-                version.Build < 0 || tag != $"v{version.ToString(3)}")
-                throw new InvalidDataException("Unexpected release version.");
-            if (version <= assembly.GetName().Version)
+            if (latest.Version <= installed)
             {
-                if (reportCheck) await ShowReleaseStatus(repo, assembly.GetName().Version!, version);
+                if (reportCheck) await ShowReleaseStatus(repo, installed, latest.Version);
                 return;
             }
 
-            var asset = release.GetProperty("assets").EnumerateArray()
+            while (true)
+            {
+                if (_cancel != null) return;
+                if (reportCheck) Status.IsOpen = false;
+                var prompt = new ContentDialog
+                {
+                    XamlRoot = Root.XamlRoot,
+                    Title = $"SuperZip {latest.Version} is available",
+                    Content = $"Update directly from {installed.ToString(3)} to {latest.Version}? SuperZip will restart automatically. Finish any work in other SuperZip windows first.",
+                    PrimaryButtonText = "Download and install",
+                    CloseButtonText = "Later"
+                };
+                if (await prompt.ShowAsync() != ContentDialogResult.Primary) return;
+                reportCheck = true;
+                Show("Confirming the latest release...", InfoBarSeverity.Informational);
+                var current = await StableRelease.FindAsync(Updates, repo, installed);
+                if (current == null || current.Version < latest.Version)
+                    throw new InvalidDataException("The selected release is no longer available. Check again later.");
+                bool confirmed = latest.Version == current.Version;
+                latest = current;
+                if (confirmed) break;
+            }
+            Status.IsOpen = false;
+            if (_cancel != null) return;
+            var version = latest.Version;
+            var tag = latest.Tag;
+            var asset = latest.Metadata.GetProperty("assets").EnumerateArray()
                 .SingleOrDefault(a => a.GetProperty("name").GetString() == InstallerName);
             if (asset.ValueKind == JsonValueKind.Undefined)
                 throw new InvalidDataException($"Release {tag} is missing {InstallerName}.");
             var digest = asset.GetProperty("digest").GetString();
             if (digest?.StartsWith("sha256:") != true || digest.Length != 71)
                 throw new InvalidDataException("Installer checksum unavailable.");
-            if (_cancel != null) return;
-            if (reportCheck) Status.IsOpen = false;
-            var prompt = new ContentDialog
-            {
-                XamlRoot = Root.XamlRoot,
-                Title = $"SuperZip {version} is available",
-                Content = "Download and install this update? SuperZip will restart automatically. Finish any work in other SuperZip windows first.",
-                PrimaryButtonText = "Download and install",
-                CloseButtonText = "Later"
-            };
-            if (await prompt.ShowAsync() != ContentDialogResult.Primary) return;
 
             await Work("", async (progress, token) =>
             {
