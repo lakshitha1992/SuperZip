@@ -1,0 +1,187 @@
+﻿using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.Windows.Storage.Pickers;
+using Windows.System;
+namespace SuperZip;
+
+public record BrowserRow(string Name,string Full,bool Folder,string Size)
+{
+    public string Glyph => Folder ? "\uE8B7" : MainWindow.IsArchive(Name) ? "\uF012" : "\uE8A5";
+    public string Kind => Folder ? "Folder" : MainWindow.IsArchive(Name) ? "Archive" :
+        Path.GetExtension(Name).TrimStart('.').ToUpperInvariant()+" file";
+    public static string Bytes(long n) {
+        string[] units={"B","KB","MB","GB","TB"};
+        int i=0; double size=n;
+        while(size>=1024 && i<4){size/=1024;i++;}
+        return $"{size:0.##} {units[i]}";
+    }
+}
+
+public sealed partial class MainWindow
+{
+    record Location(string Path,string Sub="");
+    Location here=new(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+    readonly Stack<Location> history=new();
+    List<BrowserRow> rows=new();
+    List<Entry> entries=new();
+    internal static bool IsArchive(string path)=>Archives.Contains(Path.GetExtension(path),StringComparer.OrdinalIgnoreCase);
+
+    void Place(StackPanel panel,string name,string path,string glyph){
+        if(string.IsNullOrEmpty(path))return;
+        var line=new StackPanel{Orientation=Orientation.Horizontal,Spacing=10};
+        line.Children.Add(new FontIcon{Glyph=glyph,FontSize=16});
+        line.Children.Add(new TextBlock{Text=name});
+        var button=new Button{Content=line,HorizontalAlignment=HorizontalAlignment.Stretch,HorizontalContentAlignment=HorizontalAlignment.Left};
+        button.Click+=async (_,_)=>await Open(path);
+        panel.Children.Add(button);
+    }
+    void Setup(){
+        Place(Places,"Home",here.Path,"\uE80F");
+        Place(Places,"Desktop",Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"\uE7F4");
+        Place(Places,"Downloads",Path.Combine(here.Path,"Downloads"),"\uE896");
+        Place(Places,"Documents",Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),"\uE8A5");
+        Place(Places,"Pictures",Environment.GetFolderPath(Environment.SpecialFolder.MyPictures),"\uEB9F");
+        foreach(var d in Directory.GetLogicalDrives())Place(Drives,d,d,"\uEDA2");
+        Root.Loaded+=Start;
+    }
+    async void Start(object sender,RoutedEventArgs e){
+        Root.Loaded-=Start;
+        var args=Environment.GetCommandLineArgs();
+        try{
+            if(args.Length==3 && args[1]=="--zip"){
+                var source=Path.GetFullPath(args[2]).TrimEnd('\\');
+                if(!Directory.Exists(source)&&!File.Exists(source))throw new IOException("Source unavailable.");
+                await Open(Path.GetDirectoryName(source)!);
+                await Compress(new(){source},Unique(source,".zip"));
+            } else if(args.Length==3 && args[1]=="--extract"){
+                await Open(args[2]);
+                if(_archive!=null && !Status.IsOpen)await Extract(Path.GetDirectoryName(_archive)!,false);
+            } else await Open(args.Length==2 ? args[1] : here.Path);
+        }catch(Exception ex){Show(ex.Message,InfoBarSeverity.Error);}
+        if (args.Length == 1) await CheckUpdates(false);
+    }
+    static string Unique(string stem,string ext){
+        string path=stem+ext;
+        for(int i=2;Path.Exists(path);i++)path=stem+" ("+i+")"+ext;
+        return path;
+    }
+    static List<BrowserRow> Disk(string path,CancellationToken token){
+        var result=new List<BrowserRow>();
+        foreach(var file in new DirectoryInfo(path).EnumerateFileSystemInfos()){
+            token.ThrowIfCancellationRequested();
+            try{
+                if((file.Attributes&(FileAttributes.Hidden|FileAttributes.System))!=0)continue;
+                result.Add(new(file.Name,file.FullName,file is DirectoryInfo,file is FileInfo f?BrowserRow.Bytes(f.Length):""));
+            }catch(IOException){}catch(UnauthorizedAccessException){}
+        }
+        return result;
+    }
+    static List<BrowserRow> Inside(List<Entry> contents,string prefix){
+        var result=new Dictionary<string,BrowserRow>(StringComparer.Ordinal);
+        foreach(var item in contents){
+            string path=item.Name.Replace('/','\\').TrimEnd('\\');
+            if(!path.StartsWith(prefix,StringComparison.Ordinal))continue;
+            var rest=path[prefix.Length..];
+            var name=rest.Split('\\')[0];
+            if(name is "" or "." or "..")continue;
+            bool folder=rest.Length>name.Length || item.Folder;
+            result.TryAdd(name,new(name,prefix+name,folder,folder?"":item.Size));
+        }
+        return result.Values.ToList();
+    }
+    Task Open(string path)=>Visit(new(path),true,true);
+    async Task Visit(Location destination,bool push=true,bool reload=false){
+        await Work("",async (_,token)=>{
+            var path=Path.GetFullPath(destination.Path);
+            destination=destination with {Path=path};
+            bool disk=Directory.Exists(path);
+            var content=entries;
+            if(!disk && (reload || _archive!=path)){
+                if(!File.Exists(path))throw new IOException("Location unavailable.");
+                content=await SevenZip.List(path,Password.Password,token);
+            }
+            var next=await Task.Run(()=>{
+                var items=disk?Disk(path,token):Inside(content,destination.Sub);
+                return items.OrderByDescending(x=>x.Folder).ThenBy(x=>x.Name,StringComparer.CurrentCultureIgnoreCase).ToList();
+            },token);
+            if(push && here!=destination)history.Push(here);
+            here=destination;
+            _archive=disk?null:path;
+            entries=disk?new():content;
+            rows=next;
+            Address.Text=path+(disk?"":"\\"+here.Sub);
+            Filter.Text="";
+            Render();
+        });
+    }
+    void Render(){
+        var shown=rows.Where(r=>r.Name.Contains(Filter.Text,StringComparison.CurrentCultureIgnoreCase)).ToList();
+        Items.ItemsSource=shown;
+        Hint.Text=Filter.Text.Length>0?"No matching items":"This folder is empty";
+        Hint.Visibility=shown.Count==0?Visibility.Visible:Visibility.Collapsed;
+        UpdateActions();
+    }
+    void UpdateActions(){
+        int n=Items.SelectedItems.Count;
+        Pack.IsEnabled=_archive==null && n>0;
+        Unpack.IsEnabled=_archive!=null && n>0;
+        ExtractButton.IsEnabled=_archive!=null;
+        Back.IsEnabled=history.Count>0;
+        Up.IsEnabled=Path.GetDirectoryName(here.Path)!=null;
+        Summary.Text=(_archive==null?"Computer":"Archive")+"    ·    "+Items.Items.Count+" items    ·    "+n+" selected";
+    }
+    void Selection(object s,SelectionChangedEventArgs e)=>UpdateActions();
+    void Search(object s,TextChangedEventArgs e){if(Items!=null)Render();}
+    async void GoBack(object s,RoutedEventArgs e){
+        if(history.TryPeek(out var last)){await Visit(last,false);if(here==last)history.Pop();UpdateActions();}
+    }
+    async void GoUp(object s,RoutedEventArgs e){
+        if(here.Sub.Length>0){
+            string parent=Path.GetDirectoryName(here.Sub.TrimEnd('\\'))??"";
+            await Visit(here with {Sub=parent.Length==0?"":parent+"\\"});
+        }else if(Path.GetDirectoryName(here.Path) is string dir)await Open(dir);
+    }
+    async void NavigatePath(object s,KeyRoutedEventArgs e){if(e.Key==VirtualKey.Enter)await Open(Address.Text.Trim().Trim('"'));}
+    async void Refresh(object s,RoutedEventArgs e)=>await Visit(here,false,true);
+    async void Defaults(object s,RoutedEventArgs e)=>await Launcher.LaunchUriAsync(new Uri("ms-settings:defaultapps"));
+    async void EnterRow(object s,DoubleTappedRoutedEventArgs e){
+        if((e.OriginalSource as FrameworkElement)?.DataContext is BrowserRow row)await Enter(row);
+    }
+    async void RowKey(object s,KeyRoutedEventArgs e){
+        if(e.Key==VirtualKey.Enter && Items.SelectedItem is BrowserRow row){e.Handled=true;await Enter(row);}
+        else if(e.Key==VirtualKey.Back)GoUp(s,e);
+    }
+    async Task Enter(BrowserRow row){
+        if(_archive==null){
+            if(row.Folder||IsArchive(row.Full))await Open(row.Full);
+            else Show("Select files and choose Compress selection to create an archive.",InfoBarSeverity.Informational);
+        }else if(row.Folder)await Visit(here with {Sub=row.Full+"\\"});
+        else await ChooseDestination(true);
+    }
+    async void PackSelection(object s,RoutedEventArgs e)=>await Compress(Items.SelectedItems.Cast<BrowserRow>().Select(r=>r.Full).ToList());
+    async void UnpackSelection(object s,RoutedEventArgs e)=>await ChooseDestination(true);
+    async void OnExtract(object s,RoutedEventArgs e)=>await ChooseDestination(false);
+    async Task ChooseDestination(bool selected){
+        var folder=await new FolderPicker(AppWindow.Id).PickSingleFolderAsync();
+        if(folder!=null)await Extract(folder.Path,selected);
+    }
+    async Task Extract(string parent,bool selected){
+        if(_archive==null)return;
+        string output=Unique(Path.Combine(parent,Path.GetFileNameWithoutExtension(_archive)+"_extracted"),"");
+        var args=new List<string>{"x","-aou","-y","-spd","-p"+Password.Password,"-o"+output,"--",_archive};
+        if(selected){
+            if(Items.SelectedItems.Count==0)return;
+            args.AddRange(Items.SelectedItems.Cast<BrowserRow>().Select(r=>r.Full));
+        }
+        bool success=false;
+        await Work("Extracted to "+output,async (progress,token)=>{
+            await SevenZip.Run(args,progress,token);
+            success=true;
+        });
+        if(success && Directory.Exists(output)){
+            await Open(output);
+            Show("Extracted to "+output,InfoBarSeverity.Success);
+        }
+    }
+}
