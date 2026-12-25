@@ -33,7 +33,8 @@
     <ScrollViewer HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
      <StackPanel Orientation="Horizontal" Spacing="8" Padding="0,0,0,4">
       <Button Click="OnOpen" Content="Open archive…"/>
-      <Button x:Name="Pack" Click="PackSelection" Style="{StaticResource AccentButtonStyle}" Content="Compress selection"/>
+      <Button x:Name="Pack" Click="PackSelection" Style="{StaticResource AccentButtonStyle}" Content="Compress as one archive"/>
+      <Button x:Name="Individual" Click="PackEach" Content="Compress individually"/>
       <Button x:Name="ExtractButton" Click="OnExtract" Content="Extract all…"/>
       <Button x:Name="Unpack" Click="UnpackSelection" Content="Extract selection…"/>
      </StackPanel>

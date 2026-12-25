@@ -78,13 +78,27 @@ public sealed partial class MainWindow : Window
         if (folder != null) await Compress(new List<string> { folder.Path });
     }
 
+    async void PackEach(object sender, RoutedEventArgs e) =>
+        await CompressEach(Items.SelectedItems.Cast<BrowserRow>().Select(row => row.Full).ToList());
+
+    async Task CompressEach(List<string> paths)
+    {
+        string extension = "." + (string)Format.SelectedItem;
+        foreach (var path in paths)
+        {
+            await Compress(new() { path }, Unique(path, extension));
+            if (Status.Severity != InfoBarSeverity.Success) return;
+        }
+        Show($"Created {paths.Count} separate archives.", InfoBarSeverity.Success);
+    }
+
     async Task Compress(List<string> inputs, string? quick=null)
     {
         var type = (string)Format.SelectedItem;
         string output;
         if(quick!=null)output=quick;
         else {
-        var picker = new FileSavePicker(AppWindow.Id) { SuggestedFileName = Path.GetFileNameWithoutExtension(inputs[0]) };
+        var picker = new FileSavePicker(AppWindow.Id) { SuggestedFileName = inputs.Count > 1 ? "Archive" : Path.GetFileNameWithoutExtension(inputs[0]) };
         picker.FileTypeChoices.Add(type + " archive", new List<string> { "." + type });
         var file = await picker.PickSaveFileAsync();
         if (file == null) return;
@@ -107,19 +121,21 @@ public sealed partial class MainWindow : Window
 
         // Build in a temporary file so a failed or cancelled run never damages an existing archive.
         var temp = output + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        args.Add("--");
+        args.Add("-scsUTF-8");
         args.Add(temp);
-        args.AddRange(inputs);
+        var list = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".txt");
+        args.Add("@" + list);
         bool saved=false;
         await Work("Saved " + output, async (progress, token) =>
         {
             try
             {
+                await File.WriteAllLinesAsync(list, inputs, token);
                 await SevenZip.Run(args, progress, token);
                 File.Move(temp, output, quick==null);
                 saved=true;
             }
-            finally { File.Delete(temp); }
+            finally { File.Delete(list); File.Delete(temp); }
         });
         if(saved){
             await Open(Path.GetDirectoryName(output)!);

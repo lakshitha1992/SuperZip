@@ -47,6 +47,11 @@ git commit -m "Add SuperZip with GitHub updates"
 git push -u origin main
 ```
 
-The first push publishes v1.1.2. Install SuperZip-Setup-x64.exe from Releases once on each PC. Older builds cannot check for updates. For each later release increase Version in SuperZip.csproj (for example 1.1.3), commit and push to main. Existing tags are skipped. Keep the repository public and protect write access. The installer is unsigned and the checksum comes from the same GitHub release.
+The first push publishes v1.2.0. Install SuperZip-Setup-x64.exe from Releases once on each PC. Older builds cannot check for updates. For each later release increase Version in SuperZip.csproj (for example 1.2.1), commit and push to main. Existing tags are skipped. Keep the repository public and protect write access. The installer is unsigned and the checksum comes from the same GitHub release.
 
 Normal startup checks the latest release. About > Check for updates runs a manual check. Approve the download and follow Setup. For local builds set $env:GITHUB_REPOSITORY = "OWNER/REPO" before running build.bat to enable checks.
+
+## Super Compress
+
+Enable Explorer commands during setup. On Windows 11 use Show more options.
+Select files and folders, then choose Super Compress > Compress as one ZIP to save Archive.zip alongside the selection. Existing names receive a numbered suffix. Compress... lets you choose a filename. Compress individually creates a separate ZIP per item. Supported archives also offer extraction to a new folder.

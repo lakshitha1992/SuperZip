@@ -1,4 +1,4 @@
-﻿using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.Windows.Storage.Pickers;
@@ -49,7 +49,22 @@ public sealed partial class MainWindow
         Root.Loaded-=Start;
         var args=Environment.GetCommandLineArgs();
         try{
-            if(args.Length==3 && args[1]=="--zip"){
+            if(args.Length>=2 && args[1].StartsWith("--shell-") &&
+               int.TryParse(args[1][8..],out var mode) && mode is >=1 and <=4){
+                var paths=await new ExplorerSelection().Receive(mode);
+                var parent=Path.GetDirectoryName(paths[0])!;
+                await Open(parent);
+                if(mode==1) await Compress(paths);
+                else if(mode==2) await Compress(paths,Unique(paths.Count==1 ? paths[0] : Path.Combine(parent,"Archive"),".zip"));
+                else if(mode==3) await CompressEach(paths);
+                else foreach(var path in paths){
+                    if(!File.Exists(path)||!IsArchive(path))continue;
+                    await Open(path);
+                    if(_archive!=path || Status.IsOpen)return;
+                    await Extract(Path.GetDirectoryName(path)!,false);
+                    if(Status.Severity!=InfoBarSeverity.Success)return;
+                }
+            } else if(args.Length==3 && args[1]=="--zip"){
                 var source=Path.GetFullPath(args[2]).TrimEnd('\\');
                 if(!Directory.Exists(source)&&!File.Exists(source))throw new IOException("Source unavailable.");
                 await Open(Path.GetDirectoryName(source)!);
@@ -124,7 +139,7 @@ public sealed partial class MainWindow
     }
     void UpdateActions(){
         int n=Items.SelectedItems.Count;
-        Pack.IsEnabled=_archive==null && n>0;
+        Individual.IsEnabled=Pack.IsEnabled=_archive==null && n>0;
         Unpack.IsEnabled=_archive!=null && n>0;
         ExtractButton.IsEnabled=_archive!=null;
         Back.IsEnabled=history.Count>0;
