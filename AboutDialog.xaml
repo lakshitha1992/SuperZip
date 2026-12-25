@@ -4,14 +4,14 @@
  Title="About SuperZip" PrimaryButtonText="Check for updates" CloseButtonText="Close" DefaultButton="Close">
  <StackPanel Spacing="16" Width="320">
   <StackPanel Orientation="Horizontal" Spacing="16">
-   <Image Source="ms-appx:///icon.png" Width="68" Height="68"/>
+   <Image x:Name="Logo" Width="68" Height="68"/>
    <StackPanel VerticalAlignment="Center">
     <TextBlock Text="SuperZip" Style="{StaticResource SubtitleTextBlockStyle}"/>
     <TextBlock x:Name="VersionLabel" Opacity="0.72"/>
    </StackPanel>
   </StackPanel>
   <TextBlock Text="SuperZip is free to use. Create, browse, and extract archives in a variety of formats. RAR creation requires a separate installation of WinRAR." TextWrapping="Wrap"/>
-  <Border CornerRadius="8" Background="White" Padding="14">
+  <Border CornerRadius="8" Background="Transparent" Padding="14">
    <Image Source="ms-appx:///PluseWare%20Online%20Logo%20with%20Shopping%20Cart.png" Height="88" Stretch="Uniform" AutomationProperties.Name="Pulseware Online"/>
   </Border>
   <HyperlinkButton Content="pulseware.online" NavigateUri="https://pulseware.online/" HorizontalAlignment="Center"/>

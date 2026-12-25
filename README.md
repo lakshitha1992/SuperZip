@@ -48,26 +48,6 @@ Keep the repository public and restrict release and main branch write access. Th
 Enable Explorer commands during setup. On Windows 11 use Show more options.
 Select files and folders, then choose Super Compress > Compress as one ZIP to save Archive.zip alongside the selection. Existing names receive a numbered suffix. Compress... lets you choose a filename. Compress individually creates a separate ZIP per item. Supported archives also offer extraction to a new folder.
 
-## Optional OpenAI assistant
+## Appearance
 
-Set SUPERZIP_ENV_FILE in Windows user variables to the absolute path of a private .env file containing just your key or an OPENAI_API_KEY assignment. SuperZip reads this file for each request. Without this setting it uses OPENAI_API_KEY from the environment. Restart SuperZip from a process that has the updated environment. Each user supplies their own API key. Never ship a shared key in an installer. Open AI assistant > Settings to change the model ID (default gpt-4.1-mini) or privacy mode. Use a model compatible with Responses structured outputs. Settings are stored in %LOCALAPPDATA%\SuperZip\assistant.json and contain only the model and privacy preference.
-
-- Open an archive and choose Summary and release notes. The draft describes the inventory. It cannot establish changes since an earlier release.
-- Select files or folders in the browser before compression and choose Suggest patterns. Copy and review the globs. They are advisory and never change the selection.
-- After a compression or extraction failure, choose Explain last error. Only a locally assigned error category and operation are sent. The original error stays local.
-
-No request runs until you choose an action. The assistant uses a separate cancellation token and a 45-second timeout. Closing its panel cancels the request. Ordinary archive operations work offline without a key.
-
-Privacy mode defaults to on. Directory prefixes are removed, but file and folder names can still reveal sensitive information. Turning it off can send full paths. Requests include up to 120 sample names and sizes, item totals and the top 40 extension counts. Folder suggestions examine at most 2,000 items and 12 subdirectory levels, skipping inaccessible items and links. No file contents, passwords or raw exception messages are included. The API uses store=false. API charges and provider data policies apply.
-
-### Service and wiring
-
-ArchiveAssistant.cs defines IAarchiveAssistantService, OpenAIArchiveAssistant, AssistantSettings, ArchiveItem, ArchiveFailure and AssistantReply. App.xaml.cs injects the service into MainWindow. AssistantPanel.cs maps the existing 7-Zip entry list to metadata only after a click. For example, inside an async UI handler with an open archive and a CancellationToken named token:
-
-```csharp
-var metadata = entries.Select(e => new ArchiveItem(e.Name, e.Size, e.Folder));
-var reply = await assistant.AskAsync(AssistantTask.Summary, metadata, null, preferences, token);
-Answer.Text = reply.Summary + "\n\n" + reply.ReleaseNotes;
-```
-
-Run the offline HTTP simulation with `dotnet run --project tests/AssistantTests.csproj`. It uses a fake handler and requires no key.
+Choose Appearance to preview five color themes and select a fixed icon or shuffle the header and About icon on startup. The desktop shortcut and installer use the blue archive box. Preferences are saved per Windows user.

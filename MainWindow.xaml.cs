@@ -10,17 +10,16 @@ public sealed partial class MainWindow : Window
     string? _archive;
     CancellationTokenSource? _cancel;
 
-    public MainWindow(IAarchiveAssistantService service)
+    public MainWindow()
     {
-        assistant = service;
-        Closed += (_, _) => assistantRequest?.Cancel();
         InitializeComponent();
+        LoadAppearance();
         var iconPath = Path.Combine(AppContext.BaseDirectory, "SuperZip.ico");
         if (File.Exists(iconPath)) AppWindow.SetIcon(iconPath);
         Setup();
     }
 
-    async Task Work(string done, Func<IProgress<int>, CancellationToken, Task> job, string? operation = null)
+    async Task Work(string done, Func<IProgress<int>, CancellationToken, Task> job)
     {
         if (_cancel != null) return;
         _cancel = new CancellationTokenSource();
@@ -33,7 +32,6 @@ public sealed partial class MainWindow : Window
         catch (OperationCanceledException) { Show("Cancelled.", InfoBarSeverity.Informational); }
         catch (Exception ex)
         {
-            if (operation != null) lastFailure = ArchiveFailure.From(operation, ex);
             Show(ex.Message, InfoBarSeverity.Error);
         }
         finally { _cancel.Dispose(); _cancel = null; SetBusy(false); }
@@ -41,7 +39,7 @@ public sealed partial class MainWindow : Window
 
     async void OnAbout(object sender, RoutedEventArgs e)
     {
-        var dialog = new AboutDialog { XamlRoot = Root.XamlRoot };
+        var dialog = new AboutDialog(BrandIcon.Source) { XamlRoot = Root.XamlRoot, RequestedTheme = Root.RequestedTheme };
         if (await dialog.ShowAsync() == ContentDialogResult.Primary)
             await CheckUpdates(true);
     }
@@ -135,7 +133,7 @@ public sealed partial class MainWindow : Window
             {
                 if (dialog != null) await dialog.CloseAsync();
             }
-        }, operation: "Compression");
+        });
         if (saved)
         {
             await Open(Path.GetDirectoryName(output)!);
