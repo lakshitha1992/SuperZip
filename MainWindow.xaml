@@ -11,36 +11,48 @@
     <TextBlock x:Name="BrandName" Text="SuperZip" Style="{StaticResource TitleTextBlockStyle}" VerticalAlignment="Center"/>
    </StackPanel>
    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Center">
-    <Button Click="Customize" Content="Appearance"/>
     <Button Click="Defaults" Content="Default apps"/>
     <Button Click="OnAbout" Content="About"/>
    </StackPanel>
   </Grid>
-  <ContentControl Grid.Row="1" x:Name="Workspace" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"><Grid ColumnSpacing="16">
+  <ContentControl Grid.Row="1" x:Name="Workspace" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"><Grid ColumnSpacing="16" RowSpacing="12">
+   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
    <Grid.ColumnDefinitions><ColumnDefinition Width="208"/><ColumnDefinition/></Grid.ColumnDefinitions>
-   <ScrollViewer HorizontalScrollMode="Disabled">
+   <Grid x:Name="Operations" Grid.ColumnSpan="2" ColumnSpacing="6" RowSpacing="6" SizeChanged="LayoutOperations">
+    <Grid.Resources>
+     <Style TargetType="Button">
+      <Setter Property="HorizontalAlignment" Value="Stretch"/>
+      <Setter Property="VerticalAlignment" Value="Stretch"/>
+      <Setter Property="CornerRadius" Value="10"/>
+      <Setter Property="Padding" Value="2,8"/>
+      <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}"/>
+      <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}"/>
+     </Style>
+    </Grid.Resources>
+    <Button Tag="5" Click="OnOpen" AutomationProperties.Name="Open" ToolTipService.ToolTip="Open an archive"/>
+    <Button Tag="7" Click="OnCompressFiles" AutomationProperties.Name="Add files" ToolTipService.ToolTip="Choose files to compress"/>
+    <Button Tag="6" Click="OnCompressFolder" AutomationProperties.Name="Add folder" ToolTipService.ToolTip="Choose a folder to compress"/>
+    <Button Tag="3" x:Name="Pack" Click="PackSelection" AutomationProperties.Name="Compress" ToolTipService.ToolTip="Compress the selection into one archive"/>
+    <Button Tag="0" x:Name="Individual" Click="PackEach" AutomationProperties.Name="Separate" ToolTipService.ToolTip="Create one archive per selected item"/>
+    <Button Tag="1" x:Name="ExtractButton" Click="OnExtract" AutomationProperties.Name="Extract all" ToolTipService.ToolTip="Extract the entire archive"/>
+    <Button Tag="11" x:Name="Unpack" Click="UnpackSelection" AutomationProperties.Name="Extract" ToolTipService.ToolTip="Extract only selected entries"/>
+    <Button Tag="4" x:Name="Verify" Click="TestArchive" AutomationProperties.Name="Test" ToolTipService.ToolTip="Check archive integrity without extracting"/>
+    <Button Tag="2" Click="FocusPassword" AutomationProperties.Name="Password" ToolTipService.ToolTip="Focus the archive password field"/>
+    <Button Tag="8" x:Name="ClearItems" Click="ClearSelection" AutomationProperties.Name="Deselect" ToolTipService.ToolTip="Clear the selection without deleting files"/>
+    <Button Tag="9" Click="CopyLocation" AutomationProperties.Name="Copy path" ToolTipService.ToolTip="Copy the current folder or archive path"/>
+    <Button Tag="10" Click="Customize" AutomationProperties.Name="Appearance" ToolTipService.ToolTip="Choose a theme and toolbar icons"/>
+   </Grid>
+   <ScrollViewer Grid.Row="1" HorizontalScrollMode="Disabled">
     <StackPanel Spacing="6">
      <TextBlock Text="Locations" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="10,8"/>
      <StackPanel x:Name="Places" Spacing="4"/>
      <TextBlock Text="Drives" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="10,18,0,8"/>
      <StackPanel x:Name="Drives" Spacing="4"/>
-     <TextBlock Text="Create archive" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="10,18,0,8"/>
-     <Button Content="Choose files…" Click="OnCompressFiles" HorizontalAlignment="Stretch"/>
-     <Button Content="Choose folder…" Click="OnCompressFolder" HorizontalAlignment="Stretch"/>
     </StackPanel>
    </ScrollViewer>
-   <Grid Grid.Column="1" RowSpacing="12">
-    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-    <ScrollViewer HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-     <StackPanel Orientation="Horizontal" Spacing="8" Padding="0,0,0,4">
-      <Button Click="OnOpen" Content="Open archive…"/>
-      <Button x:Name="Pack" Click="PackSelection" Style="{StaticResource AccentButtonStyle}" Content="Compress as one archive"/>
-      <Button x:Name="Individual" Click="PackEach" Content="Compress individually"/>
-      <Button x:Name="ExtractButton" Click="OnExtract" Content="Extract all…"/>
-      <Button x:Name="Unpack" Click="UnpackSelection" Content="Extract selection…"/>
-     </StackPanel>
-    </ScrollViewer>
-    <Grid Grid.Row="1" ColumnSpacing="8">
+   <Grid Grid.Row="1" Grid.Column="1" RowSpacing="12">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <Grid ColumnSpacing="8">
      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="170"/></Grid.ColumnDefinitions>
      <Button x:Name="Back" Click="GoBack" ToolTipService.ToolTip="Back" AutomationProperties.Name="Back"><FontIcon Glyph="&#xE72B;" FontSize="16"/></Button>
      <Button x:Name="Up" Grid.Column="1" Click="GoUp" ToolTipService.ToolTip="Up one level" AutomationProperties.Name="Up"><FontIcon Glyph="&#xE74A;" FontSize="16"/></Button>
@@ -48,7 +60,7 @@
      <Button Grid.Column="3" Click="Refresh" ToolTipService.ToolTip="Refresh" AutomationProperties.Name="Refresh"><FontIcon Glyph="&#xE72C;" FontSize="16"/></Button>
      <TextBox Grid.Column="4" x:Name="Filter" PlaceholderText="Search this folder" TextChanged="Search"/>
     </Grid>
-    <Border Grid.Row="2" CornerRadius="10" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+    <Border Grid.Row="1" CornerRadius="10" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
      <Grid RowSpacing="5">
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
       <Grid Padding="20,10,24,6" ColumnSpacing="12">
@@ -75,7 +87,7 @@
       <TextBlock Grid.Row="2" x:Name="Summary" Margin="18,6,12,12" Style="{StaticResource CaptionTextBlockStyle}"/>
      </Grid>
     </Border>
-    <Grid Grid.Row="3" ColumnSpacing="12">
+    <Grid Grid.Row="2" ColumnSpacing="12">
      <Grid.ColumnDefinitions><ColumnDefinition Width="110"/><ColumnDefinition Width="160"/><ColumnDefinition/></Grid.ColumnDefinitions>
      <ComboBox x:Name="Format" Header="Format" SelectedIndex="0" HorizontalAlignment="Stretch"><x:String>zip</x:String><x:String>7z</x:String><x:String>sz</x:String><x:String>rar</x:String><x:String>tar</x:String><x:String>tar.gz</x:String><x:String>tar.bz2</x:String><x:String>tar.xz</x:String><x:String>gz</x:String><x:String>bz2</x:String><x:String>xz</x:String><x:String>wim</x:String></ComboBox>
      <ComboBox Grid.Column="1" x:Name="Level" Header="Compression" SelectedIndex="1" HorizontalAlignment="Stretch"><x:String>Fast</x:String><x:String>Normal</x:String><x:String>Ultra (smallest)</x:String></ComboBox>

@@ -63,6 +63,15 @@ internal static class ArchiveEngine
             BrowserRow.Bytes(e[1].GetInt64()), e[2].GetBoolean())).ToList();
     }
 
+    public static async Task Test(string archive, string password, IProgress<int> progress, CancellationToken token)
+    {
+        if (IsSz(archive))
+            await RunSz(new { action = "test", archive }, token);
+        else
+            await SevenZip.Run(new[] { "t", "-p" + password, "--", archive }, progress, token);
+        progress.Report(100);
+    }
+
     public static async Task Extract(string archive, string output, string[] selected, string password,
         IProgress<int> progress, CancellationToken token)
     {

@@ -196,7 +196,8 @@ public sealed partial class MainWindow
         int n=Items.SelectedItems.Count;
         Individual.IsEnabled=Pack.IsEnabled=_archive==null && n>0;
         Unpack.IsEnabled=_archive!=null && n>0;
-        ExtractButton.IsEnabled=_archive!=null;
+        Verify.IsEnabled=ExtractButton.IsEnabled=_archive!=null;
+        ClearItems.IsEnabled=n>0;
         Back.IsEnabled=history.Count>0;
         Up.IsEnabled=Path.GetDirectoryName(here.Path)!=null;
         Summary.Text=(_archive==null?"Computer":"Archive")+"    ·    "+Items.Items.Count+" items    ·    "+n+" selected"+(_archive == null ? "" : "   ·   Drag entries to a folder to extract");
@@ -225,7 +226,7 @@ public sealed partial class MainWindow
     async Task Enter(BrowserRow row){
         if(_archive==null){
             if(row.Folder||IsArchive(row.Full))await Open(row.Full);
-            else Show("Select files and choose Compress selection to create an archive.",InfoBarSeverity.Informational);
+            else Show("Select files and choose Compress to create an archive.",InfoBarSeverity.Informational);
         }else if(row.Folder)await Visit(here with {Sub=row.Full+"\\"});
         else await ChooseDestination(true);
     }

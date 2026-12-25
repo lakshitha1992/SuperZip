@@ -1,4 +1,4 @@
-﻿"""Private JSON adapter for the SuperZip desktop process."""
+"""Private JSON adapter for the SuperZip desktop process."""
 import contextlib
 import io
 import json
@@ -21,6 +21,11 @@ def run(request):
 
     archive = szip.Archive(args.archive)
     index = archive.index
+    if args.action == "test":
+        for entry in index["files"]:
+            for _ in archive.chunks(entry):
+                pass
+        return []
     if args.action == "list":
         return [[name, 0, True] for name in index["dirs"]] + [
             [entry["name"], entry["size"], False] for entry in index["files"]]

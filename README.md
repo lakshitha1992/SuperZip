@@ -62,4 +62,4 @@ Select files and folders, then choose Super Compress > Compress as one ZIP to sa
 
 ## Appearance
 
-Choose Appearance to preview five color themes and select a fixed icon or shuffle the header and About icon on startup. The desktop shortcut and installer use the blue archive box. Preferences are saved per Windows user.
+Choose Appearance to preview five color themes and either the blue and teal or purple and orange toolbar icons. Save remembers both preferences per Windows user. The header, About dialog, shortcut and installer keep the original icon.png. Use Test to verify the open archive without extracting its files.

@@ -41,6 +41,7 @@ try
     {
         var file = Path.Combine(work.FullName, "archive." + type);
         await ArchiveWriter.Save(type, 0, "", [root], file, false, progress, default);
+        await ArchiveEngine.Test(file, "", progress, default);
         var entries = await ArchiveEngine.List(file, "", default);
         Assert(entries.Any(entry => entry.Name.EndsWith("café.txt")));
         var stage = Path.Combine(work.FullName, type);
