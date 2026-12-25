@@ -62,7 +62,7 @@
        <ListView.ItemContainerStyle><Style TargetType="ListViewItem"><Setter Property="HorizontalContentAlignment" Value="Stretch"/></Style></ListView.ItemContainerStyle>
        <ListView.ItemTemplate>
         <DataTemplate x:DataType="local:BrowserRow">
-         <Grid ColumnSpacing="12" Padding="6,7,12,7">
+         <Grid ColumnSpacing="12" Padding="6,7,12,7" Background="Transparent" CanDrag="{x:Bind InArchive}" DragStarting="StartArchiveDrag" DropCompleted="FinishArchiveDrag">
           <Grid.ColumnDefinitions><ColumnDefinition Width="22"/><ColumnDefinition/><ColumnDefinition Width="110"/><ColumnDefinition Width="104"/></Grid.ColumnDefinitions>
           <FontIcon Glyph="{x:Bind Glyph}" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
           <TextBlock Grid.Column="1" Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Name}"/>
@@ -77,7 +77,7 @@
     </Border>
     <Grid Grid.Row="3" ColumnSpacing="12">
      <Grid.ColumnDefinitions><ColumnDefinition Width="110"/><ColumnDefinition Width="160"/><ColumnDefinition/></Grid.ColumnDefinitions>
-     <ComboBox x:Name="Format" Header="Format" SelectedIndex="0" HorizontalAlignment="Stretch"><x:String>zip</x:String><x:String>7z</x:String><x:String>rar</x:String><x:String>tar</x:String><x:String>tar.gz</x:String><x:String>tar.bz2</x:String><x:String>tar.xz</x:String><x:String>gz</x:String><x:String>bz2</x:String><x:String>xz</x:String><x:String>wim</x:String></ComboBox>
+     <ComboBox x:Name="Format" Header="Format" SelectedIndex="0" HorizontalAlignment="Stretch"><x:String>zip</x:String><x:String>7z</x:String><x:String>sz</x:String><x:String>rar</x:String><x:String>tar</x:String><x:String>tar.gz</x:String><x:String>tar.bz2</x:String><x:String>tar.xz</x:String><x:String>gz</x:String><x:String>bz2</x:String><x:String>xz</x:String><x:String>wim</x:String></ComboBox>
      <ComboBox Grid.Column="1" x:Name="Level" Header="Compression" SelectedIndex="1" HorizontalAlignment="Stretch"><x:String>Fast</x:String><x:String>Normal</x:String><x:String>Ultra (smallest)</x:String></ComboBox>
      <PasswordBox Grid.Column="2" x:Name="Password" Header="Password (optional)"/>
     </Grid>

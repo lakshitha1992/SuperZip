@@ -20,6 +20,11 @@ internal static class ArchiveWriter
     public static async Task Save(string type, int level, string password, IEnumerable<string> sources,
         string output, bool overwrite, IProgress<int> progress, CancellationToken token)
     {
+        if (type == "sz")
+        {
+            await ArchiveEngine.CreateSz(output, sources, level, overwrite, progress, token);
+            return;
+        }
         bool rar = type == "rar";
         var temp = output + "." + Guid.NewGuid().ToString("N") + (rar ? ".tmp.rar" : ".tmp");
         var work = Directory.CreateTempSubdirectory("SuperZip-").FullName;

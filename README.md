@@ -20,9 +20,21 @@ with the "WinUI application development" workload.
 - **Drag and drop**: one archive opens it; anything else is compressed.
 - **.tar.gz**: extract once to get the .tar, then open the .tar and extract again.
 
+## Drag files out of an archive
+
+Open an archive, select one or more rows with Ctrl or Shift, and drag a selected name to the desktop, an Explorer folder, or an application that accepts files. Hold the mouse button while SuperZip prepares the selection. Windows copies the selected items and handles name conflicts. The source archive stays unchanged.
+
+Preparation needs free space for the uncompressed selection. Temporary copies, including decrypted entries, are stored under %LOCALAPPDATA%\SuperZip\DragCache. Cancelled copies are removed immediately when possible. Successful drops are retained for asynchronous consumers and cleaned after a day or on a later launch.
+
+## SZip
+
+Select sz to use the supplied SZA1 engine. Fast, Normal and Ultra map to fast, normal and max. Identical file data is stored once. Extraction verifies file checksums. These archives have no password support and are incompatible with Snappy .sz files.
+
+The first build downloads the SHA-256 pinned Windows embeddable Python 3.14.4 runtime from python.org. The app packages the runtime and license under Engine/SZip. The sources in szip-source/szip must be included in the repository. After build.bat, run dotnet run --project tests/ReleaseTests.csproj for release, archive and drag staging checks.
+
 ## Formats
-Open/extract: 7z, zip, rar, tar, gz, bz2, xz, iso, cab, wim, arj, lzh and others your 7-Zip supports.
-Create ZIP, 7z, TAR, TAR.GZ, TAR.BZ2, TAR.XZ and WIM archives. GZip, BZip2 and XZ each compress a single file. Use a compressed TAR for folders or groups of files. Creating RAR files requires a separate WinRAR installation in Program Files. Passwords are available for ZIP, 7z and RAR.
+Open/extract: sz, 7z, zip, rar, tar, gz, bz2, xz, iso, cab, wim, arj, lzh and others your 7-Zip supports.
+Create SZ, ZIP, 7z, TAR, TAR.GZ, TAR.BZ2, TAR.XZ and WIM archives. GZip, BZip2 and XZ each compress a single file. Use a compressed TAR for folders or groups of files. Creating RAR files requires a separate WinRAR installation in Program Files. Passwords are available for ZIP, 7z and RAR.
 
 ## Smallest files
 Use **7z + Ultra**. It is slow and can use a few GB of RAM. Photos, videos, MP3s and existing

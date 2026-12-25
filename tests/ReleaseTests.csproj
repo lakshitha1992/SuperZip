@@ -7,5 +7,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../StableRelease.cs" Link="StableRelease.cs" />
+    <Compile Include="../ArchiveEngine.cs;../ArchiveWriter.cs;../SevenZip.cs;../DragPath.cs" />
+    <None Include="../Engine/*" Link="Engine/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../obj/szip-runtime/*;../szip-source/szip/szip.py;../szip-source/szip/desktop.py" Link="Engine/SZip/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

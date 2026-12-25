@@ -5,7 +5,7 @@ using Microsoft.Windows.Storage.Pickers;
 using Windows.System;
 namespace SuperZip;
 
-public record BrowserRow(string Name,string Full,bool Folder,string Size)
+public record BrowserRow(string Name,string Full,bool Folder,string Size,bool InArchive=false)
 {
     public string Glyph => Folder ? "\uE8B7" : MainWindow.IsArchive(Name) ? "\uF012" : "\uE8A5";
     public string Kind => Folder ? "Folder" : MainWindow.IsArchive(Name) ? "Archive" :
@@ -156,7 +156,7 @@ public sealed partial class MainWindow
             var name=rest.Split('\\')[0];
             if(name is "" or "." or "..")continue;
             bool folder=rest.Length>name.Length || item.Folder;
-            result.TryAdd(name,new(name,prefix+name,folder,folder?"":item.Size));
+            result.TryAdd(name,new(name,prefix+name,folder,folder?"":item.Size,true));
         }
         return result.Values.ToList();
     }
@@ -169,7 +169,7 @@ public sealed partial class MainWindow
             var content=entries;
             if(!disk && (reload || _archive!=path)){
                 if(!File.Exists(path))throw new IOException("Location unavailable.");
-                content=await SevenZip.List(path,Password.Password,token);
+                content=await ArchiveEngine.List(path,Password.Password,token);
             }
             var next=await Task.Run(()=>{
                 var items=disk?Disk(path,token):Inside(content,destination.Sub);
@@ -199,7 +199,7 @@ public sealed partial class MainWindow
         ExtractButton.IsEnabled=_archive!=null;
         Back.IsEnabled=history.Count>0;
         Up.IsEnabled=Path.GetDirectoryName(here.Path)!=null;
-        Summary.Text=(_archive==null?"Computer":"Archive")+"    ·    "+Items.Items.Count+" items    ·    "+n+" selected";
+        Summary.Text=(_archive==null?"Computer":"Archive")+"    ·    "+Items.Items.Count+" items    ·    "+n+" selected"+(_archive == null ? "" : "   ·   Drag entries to a folder to extract");
     }
     void Selection(object s,SelectionChangedEventArgs e)=>UpdateActions();
     void Search(object s,TextChangedEventArgs e){if(Items!=null)Render();}
@@ -239,14 +239,11 @@ public sealed partial class MainWindow
     async Task Extract(string parent,bool selected){
         if(_archive==null)return;
         string output=Unique(Path.Combine(parent,Path.GetFileNameWithoutExtension(_archive)+"_extracted"),"");
-        var args=new List<string>{"x","-aou","-y","-spd","-p"+Password.Password,"-o"+output,"--",_archive};
-        if(selected){
-            if(Items.SelectedItems.Count==0)return;
-            args.AddRange(Items.SelectedItems.Cast<BrowserRow>().Select(r=>r.Full));
-        }
+        var names = selected ? Items.SelectedItems.Cast<BrowserRow>().Select(r => r.Full).ToArray() : Array.Empty<string>();
+        if (selected && names.Length == 0) return;
         bool success=false;
         await Work("Extracted to "+output,async (progress,token)=>{
-            await SevenZip.Run(args,progress,token);
+            await ArchiveEngine.Extract(_archive,output,names,Password.Password,progress,token);
             success=true;
         });
         if(success && Directory.Exists(output)){

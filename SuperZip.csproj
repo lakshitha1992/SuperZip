@@ -3,7 +3,7 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <ApplicationIcon>obj\SuperZip.ico</ApplicationIcon>
-    <Version>1.5.0</Version>
+    <Version>1.6.0</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <RootNamespace>SuperZip</RootNamespace>
     <UseWinUI>true</UseWinUI>
@@ -25,6 +25,10 @@
   <ItemGroup>
     <Content Include="obj\SuperZip.ico" Link="SuperZip.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="*.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="obj\szip-runtime\*;szip-source\szip\szip.py;szip-source\szip\desktop.py" Link="Engine\SZip\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Update="Engine\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
+  <Target Name="ValidateSZipRuntime" BeforeTargets="PrepareForBuild">
+    <Error Condition="!Exists('obj\szip-runtime\python.exe')" Text="Run build.bat first to prepare the embedded SZip runtime." />
+  </Target>
 </Project>

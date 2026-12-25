@@ -6,7 +6,7 @@ namespace SuperZip;
 
 public sealed partial class MainWindow : Window
 {
-    static readonly string[] Archives = { ".zip", ".7z", ".rar", ".tar", ".gz", ".tgz", ".bz2", ".xz", ".zst", ".iso", ".cab", ".wim", ".arj", ".lzh" };
+    static readonly string[] Archives = { ".zip", ".sz", ".7z", ".rar", ".tar", ".gz", ".tgz", ".bz2", ".xz", ".zst", ".iso", ".cab", ".wim", ".arj", ".lzh" };
     string? _archive;
     CancellationTokenSource? _cancel;
 
@@ -17,6 +17,7 @@ public sealed partial class MainWindow : Window
         var iconPath = Path.Combine(AppContext.BaseDirectory, "SuperZip.ico");
         if (File.Exists(iconPath)) AppWindow.SetIcon(iconPath);
         Setup();
+        _ = Task.Run(CleanDragCache);
     }
 
     async Task Work(string done, Func<IProgress<int>, CancellationToken, Task> job)
@@ -144,13 +145,13 @@ public sealed partial class MainWindow : Window
 
     void OnCancel(object sender, RoutedEventArgs e) => _cancel?.Cancel();
 
-    void OnDragOver(object sender, DragEventArgs e) => e.AcceptedOperation = DataPackageOperation.Copy;
+    void OnDragOver(object sender, DragEventArgs e) => e.AcceptedOperation = activeDrag == null ? DataPackageOperation.Copy : DataPackageOperation.None;
 
     async void OnDrop(object sender, DragEventArgs e)
     {
-        if (_cancel != null || !e.DataView.Contains(StandardDataFormats.StorageItems)) return;
+        if (activeDrag != null || _cancel != null || !e.DataView.Contains(StandardDataFormats.StorageItems)) return;
         var paths = (await e.DataView.GetStorageItemsAsync()).Select(i => i.Path).Where(p => p.Length > 0).ToList();
-        if (paths.Count == 1 && Archives.Contains(Path.GetExtension(paths[0]).ToLowerInvariant())) await Open(paths[0]);
+        if (paths.Count == 1 && IsArchive(paths[0])) await Open(paths[0]);
         else if (paths.Count > 0) await Compress(paths);
     }
 }

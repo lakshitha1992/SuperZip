@@ -17,3 +17,6 @@ Desktop.ini
 
 /tests/bin/
 /tests/obj/
+
+/szip-source.zip
+__pycache__/
