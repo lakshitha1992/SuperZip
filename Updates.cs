@@ -12,10 +12,55 @@ public sealed partial class MainWindow
     static readonly HttpClient Updates = new() { Timeout = TimeSpan.FromMinutes(5) };
     const string InstallerName = "SuperZip-Setup-x64.exe";
     bool checking;
+    bool reportCheck;
+
+    async Task ShowReleaseStatus(string repo, Version installed, Version latest)
+    {
+        string versions = $"Installed {installed.ToString(3)}. Latest GitHub release {latest}.";
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get,
+                $"https://api.github.com/repos/{repo}/actions/workflows/release.yml/runs?branch=main&per_page=1");
+            request.Headers.UserAgent.ParseAdd("SuperZip/" + installed);
+            request.Headers.CacheControl = new() { NoCache = true };
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            using var response = await Updates.SendAsync(request, timeout.Token);
+            if (response.IsSuccessStatusCode)
+            {
+                using var json = JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync());
+                var runs = json.RootElement.GetProperty("workflow_runs");
+                if (runs.GetArrayLength() > 0)
+                {
+                    var run = runs[0];
+                    if (run.GetProperty("status").GetString() != "completed")
+                    {
+                        Show($"{versions} A release is being prepared. Check again in a few minutes.", InfoBarSeverity.Informational);
+                        return;
+                    }
+                    if (run.GetProperty("conclusion").GetString() != "success")
+                    {
+                        Show($"{versions} The latest GitHub release job did not finish successfully.", InfoBarSeverity.Warning);
+                        return;
+                    }
+                }
+            }
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException or KeyNotFoundException)
+        {
+            // The release comparison remains valid if GitHub Actions is unavailable.
+        }
+        Show(versions + " No newer release is available.", InfoBarSeverity.Success);
+    }
 
     async Task CheckUpdates(bool manual)
     {
-        if (checking || _cancel != null) return;
+        if (_cancel != null) return;
+        if (manual)
+        {
+            reportCheck = true;
+            Show("Checking GitHub for updates...", InfoBarSeverity.Informational);
+        }
+        if (checking) return;
         checking = true;
         try
         {
@@ -28,11 +73,12 @@ public sealed partial class MainWindow
             using var request = new HttpRequestMessage(HttpMethod.Get,
                 $"https://api.github.com/repos/{repo}/releases/latest");
             request.Headers.UserAgent.ParseAdd("SuperZip/" + assembly.GetName().Version);
+            request.Headers.CacheControl = new() { NoCache = true };
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
             using var response = await Updates.SendAsync(request, timeout.Token);
             if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
             {
-                if (!manual) return;
+                if (!reportCheck) return;
                 using var probe = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{repo}");
                 probe.Headers.UserAgent.ParseAdd("SuperZip/" + assembly.GetName().Version);
                 using var metadata = await Updates.SendAsync(probe, timeout.Token);
@@ -55,7 +101,7 @@ public sealed partial class MainWindow
                 throw new InvalidDataException("Unexpected release version.");
             if (version <= assembly.GetName().Version)
             {
-                if (manual) Show("SuperZip is up to date.", InfoBarSeverity.Success);
+                if (reportCheck) await ShowReleaseStatus(repo, assembly.GetName().Version!, version);
                 return;
             }
 
@@ -67,11 +113,12 @@ public sealed partial class MainWindow
             if (digest?.StartsWith("sha256:") != true || digest.Length != 71)
                 throw new InvalidDataException("Installer checksum unavailable.");
             if (_cancel != null) return;
+            if (reportCheck) Status.IsOpen = false;
             var prompt = new ContentDialog
             {
                 XamlRoot = Root.XamlRoot,
                 Title = $"SuperZip {version} is available",
-                Content = $"Download and install version {version} from {repo} on GitHub? SuperZip will close and reopen automatically. Please finish any work in other SuperZip windows first.",
+                Content = "Download and install this update? SuperZip will restart automatically. Finish any work in other SuperZip windows first.",
                 PrimaryButtonText = "Download and install",
                 CloseButtonText = "Later"
             };
@@ -124,8 +171,8 @@ public sealed partial class MainWindow
         }
         catch (Exception ex)
         {
-            if (manual) Show("Update check failed. " + ex.Message, InfoBarSeverity.Warning);
+            if (reportCheck) Show("Update check failed. " + ex.Message, InfoBarSeverity.Warning);
         }
-        finally { checking = false; }
+        finally { checking = reportCheck = false; }
     }
 }
