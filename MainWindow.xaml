@@ -18,17 +18,16 @@
   <ContentControl Grid.Row="1" x:Name="Workspace" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"><Grid ColumnSpacing="16" RowSpacing="12">
    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
    <Grid.ColumnDefinitions><ColumnDefinition Width="208"/><ColumnDefinition/></Grid.ColumnDefinitions>
-   <Grid x:Name="Operations" Grid.ColumnSpan="2" ColumnSpacing="6" RowSpacing="6" SizeChanged="LayoutOperations">
-    <Grid.Resources>
+   <ScrollViewer Grid.ColumnSpan="2" HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Auto" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
+    <StackPanel x:Name="Operations" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Left">
+    <StackPanel.Resources>
      <Style TargetType="Button">
-      <Setter Property="HorizontalAlignment" Value="Stretch"/>
-      <Setter Property="VerticalAlignment" Value="Stretch"/>
-      <Setter Property="CornerRadius" Value="10"/>
-      <Setter Property="Padding" Value="2,8"/>
-      <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}"/>
-      <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}"/>
+      <Setter Property="CornerRadius" Value="6"/>
+      <Setter Property="Padding" Value="4"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderBrush" Value="Transparent"/>
      </Style>
-    </Grid.Resources>
+    </StackPanel.Resources>
     <Button Tag="5" Click="OnOpen" AutomationProperties.Name="Open" ToolTipService.ToolTip="Open an archive"/>
     <Button Tag="7" Click="OnCompressFiles" AutomationProperties.Name="Add files" ToolTipService.ToolTip="Choose files to compress"/>
     <Button Tag="6" Click="OnCompressFolder" AutomationProperties.Name="Add folder" ToolTipService.ToolTip="Choose a folder to compress"/>
@@ -41,7 +40,8 @@
     <Button Tag="8" x:Name="ClearItems" Click="ClearSelection" AutomationProperties.Name="Deselect" ToolTipService.ToolTip="Clear the selection without deleting files"/>
     <Button Tag="9" Click="CopyLocation" AutomationProperties.Name="Copy path" ToolTipService.ToolTip="Copy the current folder or archive path"/>
     <Button Tag="10" Click="Customize" AutomationProperties.Name="Appearance" ToolTipService.ToolTip="Choose a theme and toolbar icons"/>
-   </Grid>
+    </StackPanel>
+   </ScrollViewer>
    <ScrollViewer Grid.Row="1" HorizontalScrollMode="Disabled">
     <StackPanel Spacing="6">
      <TextBlock Text="Locations" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="10,8"/>

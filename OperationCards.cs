@@ -1,5 +1,4 @@
 using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
@@ -52,32 +51,7 @@ public sealed partial class MainWindow
         foreach (Button card in Operations.Children)
         {
             var index = int.Parse((string)card.Tag);
-            var label = AutomationProperties.GetName(card);
-            card.Content = new StackPanel
-            {
-                Spacing = 4, IsHitTestVisible = false,
-                Children =
-                {
-                    OperationIcon(set, index, 44),
-                    new TextBlock { Text = label, FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center }
-                }
-            };
-        }
-    }
-
-    void LayoutOperations(object sender, SizeChangedEventArgs args)
-    {
-        int columns = args.NewSize.Width >= 1020 ? 12 : args.NewSize.Width >= 492 ? 6 : 4;
-        if (Operations.ColumnDefinitions.Count == columns) return;
-        Operations.ColumnDefinitions.Clear();
-        Operations.RowDefinitions.Clear();
-        for (int i = 0; i < columns; i++) Operations.ColumnDefinitions.Add(new ColumnDefinition());
-        for (int i = 0; i < Operations.Children.Count; i++)
-        {
-            if (i % columns == 0) Operations.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            var card = (Button)Operations.Children[i];
-            Grid.SetRow(card, i / columns);
-            Grid.SetColumn(card, i % columns);
+            card.Content = OperationIcon(set, index, 28);
         }
     }
 
